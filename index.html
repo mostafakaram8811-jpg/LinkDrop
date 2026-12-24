@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinkDrop | Mustafa elAmreke</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #06090f;
+      --card-bg: rgba(15, 23, 42, 0.78);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #06b6d4;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --radius: 18px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      line-height: 1.55;
+    }
+
+    .bg-glow {
+      position: fixed;
+      width: 400px;
+      height: 400px;
+      border-radius: 50%;
+      filter: blur(115px);
+      opacity: 0.18;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .glow-1 { background: var(--primary); top: -110px; right: -110px; }
+    .glow-2 { background: var(--accent); bottom: -130px; left: -110px; }
+
+    .app-container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 24px 16px 44px;
+    }
+
+    .hero-creator {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 20px 24px;
+      margin-bottom: 22px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.1), rgba(245, 158, 11, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .hero-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+      letter-spacing: 0.4px;
+      margin-bottom: 4px;
+    }
+
+    .hero-name {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 900;
+      line-height: 1.15;
+      background: linear-gradient(90deg, #fef08a, #6ee7b7, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .hero-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      color: #04130f;
+      font-weight: 900;
+    }
+
+    .brand h1 { font-size: 24px; font-weight: 900; }
+    .subtitle { font-size: 13px; color: var(--text-muted); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: #a5f3fc;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status-pill.connected {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .status-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .status-pill.connected .dot { background: var(--primary); }
+
+    .network-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 13px 16px;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #fef3c7;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .full-width { grid-column: 1 / -1; }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      backdrop-filter: blur(14px);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .card-header h2 { font-size: 18px; font-weight: 800; }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(6, 182, 212, 0.15);
+      color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+    }
+
+    .badge-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-muted {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: rgba(2, 6, 23, 0.65);
+      color: var(--text-main);
+      font-size: 15px;
+      outline: none;
+    }
+
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    .my-code-box {
+      margin: 16px 0;
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px dashed rgba(16, 185, 129, 0.4);
+      text-align: center;
+    }
+
+    .my-code-box .label { font-size: 12px; color: var(--text-muted); }
+
+    .code-display {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin: 8px 0 4px;
+    }
+
+    #myCode {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #6ee7b7;
+      word-break: break-all;
+    }
+
+    .hint { font-size: 11px; color: var(--text-muted); }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-full {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary { background: var(--primary); color: #031510; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: rgba(6, 182, 212, 0.14);
+      color: #a5f3fc;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-icon {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .search-bar { display: flex; gap: 10px; margin-bottom: 16px; }
+
+    .peer-box {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px dashed var(--card-border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .peer-box.active {
+      border-style: solid;
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--text-main);
+    }
+
+    .peer-actions {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 30px 20px;
+      border-radius: 16px;
+      border: 2px dashed rgba(148, 163, 184, 0.28);
+      background: rgba(2, 6, 23, 0.4);
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .drop-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .dropzone h3 { font-size: 16px; margin-bottom: 4px; }
+    .dropzone p { font-size: 12px; color: var(--text-muted); }
+
+    .transfer-queue {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .transfer-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--card-border);
+    }
+
+    .transfer-item.cancelled {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .file-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .role-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    .role-send {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+
+    .role-recv {
+      background: rgba(6, 182, 212, 0.18);
+      color: #67e8f9;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.15s ease;
+    }
+
+    .app-footer {
+      text-align: center;
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 720px) {
+      .grid-layout { grid-template-columns: 1fr; }
+      .search-bar { flex-direction: column; }
+    }
+
+    .tx-actions { display: inline-flex; gap: 6px; align-items: center; }
+    .btn-mini {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toolbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: rgba(2, 6, 23, 0.55);
+      color: var(--text-main);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+
+    .toast-stack {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      right: 22px;
+      max-width: 460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 9999;
+      pointer-events: none;
+    }
+    .toast-card {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(9, 15, 29, 0.94);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+      backdrop-filter: blur(18px);
+      color: var(--text-main);
+      animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast-card.warn { border-color: rgba(245, 158, 11, 0.5); }
+    .toast-card.error { border-color: rgba(239, 68, 68, 0.55); }
+    .toast-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .toast-card.warn .toast-icon {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .toast-card.error .toast-icon {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.38);
+    }
+    .toast-body { flex: 1; min-width: 0; }
+    .toast-title { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+    .toast-msg { font-size: 12px; color: var(--text-muted); word-break: break-word; }
+    .toast-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 15px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+    .toast-close:hover { color: var(--text-main); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .install-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      border-radius: 18px;
+      background: linear-gradient(120deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.12));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .install-bar-left { display: flex; align-items: center; gap: 12px; }
+    .install-badge-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .install-title { font-size: 14px; font-weight: 800; color: #ecfdf5; }
+    .install-sub { font-size: 12px; color: var(--text-muted); }
+    .install-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 10000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-card h3 { font-size: 18px; font-weight: 900; margin-bottom: 8px; }
+    .modal-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
+    .modal-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+    .modal-steps li {
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid var(--card-border);
+    }
+
+
+    .btn-save {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-save:hover { background: rgba(16, 185, 129, 0.34); }
+
+  </style>
+</head>
+<body>
+
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+
+  <div class="app-container">
+
+    <section class="hero-creator" aria-label="هوية المنشئ">
+      <div>
+        <div class="hero-label">CREATED &amp; ENGINEERED BY</div>
+        <div class="hero-name">Mustafa elAmreke</div>
+        <p class="hero-sub">منصة LinkDrop — ربط ومشاركة الملفات مباشرة بالكود لجميع المستخدمين</p>
+      </div>
+      <div class="hero-pill">PeerJS / WebRTC</div>
+    </section>
+
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">◈</div>
+        <div>
+          <h1>LinkDrop</h1>
+          <p class="subtitle">مشاركة الملفات عبر الكود مباشرة بين الأجهزة</p>
+        </div>
+      </div>
+
+      <div class="status-pill" id="statusPill">
+        <span class="dot"></span>
+        <span id="connectionStatus">جاري توليد الكود...</span>
+      </div>
+    </header>
+
+    <div class="network-note" role="note">
+      <span>💡</span>
+      <span>اذا لم تستطيع الاتصال قم بغلق [Wifi] وتشغيل [Mobile Network (Data)]</span>
+    </div>
+
+    <div class="install-bar" id="installBar">
+      <div class="install-bar-left">
+        <div class="install-badge-ico">📲</div>
+        <div>
+          <div class="install-title">تثبيت LinkDrop كتطبيق على جهازك</div>
+          <div class="install-sub">أيقونة مستقلة وواجهة أسرع — بدون صفحة تنزيل بايخة</div>
+        </div>
+      </div>
+      <div class="install-actions">
+        <button class="btn btn-primary" type="button" id="installAppBtn">تثبيت التطبيق</button>
+        <button class="btn-icon" type="button" id="howToHostBtn">طريقة التشغيل</button>
+      </div>
+    </div>
+
+
+    <main class="grid-layout">
+
+      <section class="card">
+        <div class="card-header">
+          <h2>هويتك</h2>
+          <span class="badge">الخطوة 1</span>
+        </div>
+
+        <div class="input-group">
+          <label for="username">الاسم الظاهر للأجهزة الأخرى</label>
+          <input type="text" id="username" placeholder="اكتب اسمك أو اسم جهازك">
+        </div>
+
+        <div class="my-code-box">
+          <span class="label">كود جهازك الحالي</span>
+          <div class="code-display">
+            <span id="myCode">----</span>
+            <button class="btn-icon" type="button" id="copyCodeBtn">نسخ</button>
+          </div>
+          <p class="hint">شارك هذا الكود مع الطرف الآخر للاتصال بجهازك</p>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button class="btn btn-secondary btn-full" type="button" id="copyLinkBtn">
+            <span>🔗</span>
+            <span>نسخ رابط الدعوة</span>
+          </button>
+          <button class="btn btn-secondary btn-full" type="button" id="regenBtn">
+            <span>🔄</span>
+            <span>كود جديد</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>الاتصال بجهاز</h2>
+          <span class="badge badge-muted" id="connBadge">غير متصل</span>
+        </div>
+
+        <div class="search-bar">
+          <input type="text" id="searchCode" placeholder="أدخل كود الجهاز (مثال: LD-482910)">
+          <button class="btn btn-primary" type="button" id="connectBtn">اتصال</button>
+        </div>
+
+        <div class="peer-box" id="peerBox">
+          <strong>لا يوجد جهاز متصل حالياً</strong>
+          <div>أدخل الكود الذي شاركه معك الطرف الآخر لفتح قناة النقل المباشرة.</div>
+        </div>
+      </section>
+
+      <section class="card full-width">
+        <div class="card-header">
+          <h2>نقل الملفات</h2>
+          <span class="badge badge-muted" id="transferBadge">بانتظار الاتصال</span>
+        </div>
+
+        <label class="dropzone" for="fileInput" id="dropzone">
+          <input type="file" id="fileInput" multiple hidden>
+          <div class="drop-icon">⬆</div>
+          <h3>اختر أو اسحب الملفات هنا</h3>
+          <p>إرسال مباشر على دفعات — الملفات الكبيرة (زي الأفلام) بتحتاج وقت ونت ثابت وممكن تفصل لو المتصفح قفل</p>
+        </label>
+
+        <div class="toolbar-row">
+          <span id="transferSummary">لا توجد ملفات في الطابور</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="toggle-pill" type="button" id="soundToggle">🔔 الصوت: مفعّل</button>
+            <button class="toggle-pill" type="button" id="clearQueueBtn">🧹 مسح المكتمل</button>
+          </div>
+        </div>
+        <div class="transfer-queue" id="transferQueue"></div>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      LinkDrop — Built by Mustafa elAmreke • اذا لم تستطيع الاتصال قم بغلق [Wifi] وتشغيل [Mobile Network (Data)]
+    </footer>
+
+  </div>
+
+  <script>
+    const CHUNK_SIZE = 256 * 1024;
+    const BUFFER_THRESHOLD = 2 * 1024 * 1024;
+    const LARGE_FILE_WARN_BYTES = 500 * 1024 * 1024;
+
+    // إعدادات ICE/STUN (ويمكن إضافة TURN سيرفر خاص هنا للإنتاج)
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    };
+
+    const usernameInput = document.getElementById("username");
+    const myCodeEl = document.getElementById("myCode");
+    const copyCodeBtn = document.getElementById("copyCodeBtn");
+    const copyLinkBtn = document.getElementById("copyLinkBtn");
+    const regenBtn = document.getElementById("regenBtn");
+    const searchCodeInput = document.getElementById("searchCode");
+    const connectBtn = document.getElementById("connectBtn");
+    const peerBox = document.getElementById("peerBox");
+    const statusPill = document.getElementById("statusPill");
+    const connectionStatus = document.getElementById("connectionStatus");
+    const connBadge = document.getElementById("connBadge");
+    const transferBadge = document.getElementById("transferBadge");
+    const fileInput = document.getElementById("fileInput");
+    const dropzone = document.getElementById("dropzone");
+    const transferQueue = document.getElementById("transferQueue");
+    const transferSummary = document.getElementById("transferSummary");
+    const soundToggle = document.getElementById("soundToggle");
+    const clearQueueBtn = document.getElementById("clearQueueBtn");
+
+    let soundEnabled = true;
+    usernameInput.value = localStorage.getItem("linkdrop_username") || "";
+    usernameInput.addEventListener("input", () => {
+      localStorage.setItem("linkdrop_username", usernameInput.value.trim());
+    });
+
+    soundToggle.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundToggle.textContent = soundEnabled ? "🔔 الصوت: مفعّل" : "🔕 الصوت: مكتوم";
+    });
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(990, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch (_) {}
+    }
+
+    let peer = null;
+    let activeConn = null;
+    let intentionalDisconnect = false;
+    const incomingFiles = {};
+    const readyDownloads = {};
+    const activeSendControllers = {};
+
+    function generateCode() {
+      return "LD-" + Math.floor(100000 + Math.random() * 900000);
+    }
+
+    function setStatus(text, connected = false) {
+      connectionStatus.textContent = text;
+      statusPill.classList.toggle("connected", connected);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+    }
+
+    function formatDuration(seconds) {
+      if (!isFinite(seconds) || seconds <= 0) return "";
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.round(seconds % 60);
+      return mins > 0 ? `باقي ~${mins} د ${secs} ث` : `باقي ~${secs} ث`;
+    }
+
+    function refreshSummary() {
+      const total = transferQueue.children.length;
+      const done = transferQueue.querySelectorAll(".transfer-item.done").length;
+      const cancelled = transferQueue.querySelectorAll(".transfer-item.cancelled").length;
+      transferSummary.textContent = total
+        ? `الإجمالي: ${total} • مكتمل: ${done} • ملغي: ${cancelled}`
+        : "لا توجد ملفات في الطابور";
+    }
+
+    function cancelTransferById(id, reason = "تم إلغاء الملف", notifyPeer = true) {
+      if (activeSendControllers[id]) {
+        activeSendControllers[id].cancelled = true;
+        delete activeSendControllers[id];
+        if (notifyPeer && activeConn && activeConn.open) {
+          try { activeConn.send({ type: "file-cancel", fileId: id }); } catch (_) {}
+        }
+      }
+      if (incomingFiles[id]) {
+        delete incomingFiles[id];
+      }
+      markTransferCancelled(id, reason);
+    }
+
+    function cancelAllTransfers(reason = "تم قطع الاتصال من الطرف الآخر") {
+      Object.keys(activeSendControllers).forEach((id) => cancelTransferById(id, reason, false));
+      Object.keys(incomingFiles).forEach((id) => cancelTransferById(id, reason, false));
+    }
+
+    function markTransferCancelled(id, reason) {
+      const row = document.getElementById("tx-" + id);
+      const meta = document.getElementById("tx-meta-" + id);
+      const btn = document.getElementById("tx-cancel-" + id);
+      if (row) { row.classList.remove("done"); row.classList.add("cancelled"); }
+      if (meta) meta.textContent = reason;
+      if (btn) btn.remove();
+      refreshSummary();
+    }
+
+
+    function triggerBlobDownload(fileId) {
+      const entry = readyDownloads[fileId];
+      if (!entry || !entry.blob) {
+        showToast("غير متاح", "الملف غير موجود في الذاكرة.", "warn");
+        return;
+      }
+      const url = URL.createObjectURL(entry.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = entry.name;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 60000);
+    }
+
+    function attachSaveButton(id) {
+      const actions = document.querySelector(`#tx-${id} .tx-actions`);
+      if (!actions || document.getElementById("tx-save-" + id)) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-save";
+      btn.id = "tx-save-" + id;
+      btn.textContent = "حفظ الملف";
+      btn.addEventListener("click", () => triggerBlobDownload(id));
+      actions.prepend(btn);
+    }
+
+    function markTransferDone(id, label) {
+      const row = document.getElementById("tx-" + id);
+      const bar = document.getElementById("tx-bar-" + id);
+      const meta = document.getElementById("tx-meta-" + id);
+      const btn = document.getElementById("tx-cancel-" + id);
+      if (row) { row.classList.remove("cancelled"); row.classList.add("done"); }
+      if (bar) bar.style.width = "100%";
+      if (meta) meta.textContent = `100% • ${label}`;
+      if (btn) btn.remove();
+      playChime();
+      refreshSummary();
+    }
+
+    function renderConnectedPeer(remoteId, remoteName) {
+      connBadge.textContent = "متصل";
+      connBadge.className = "badge badge-success";
+      transferBadge.textContent = "جاهز للنقل";
+      transferBadge.className = "badge badge-success";
+      peerBox.className = "peer-box active";
+      peerBox.innerHTML = `
+        <strong>متصل بـ ${escapeHtml(remoteName || remoteId)}</strong>
+        <div>الكود: ${escapeHtml(remoteId)}</div>
+        <div class="peer-actions">
+          <button class="btn btn-danger" type="button" id="disconnectBtn">قطع الاتصال</button>
+        </div>
+      `;
+      document.getElementById("disconnectBtn").addEventListener("click", () => {
+        intentionalDisconnect = true;
+        try { activeConn?.send({ type: "peer-disconnect" }); } catch (_) {}
+        cancelAllTransfers("تم قطع الاتصال من طرفك");
+        activeConn?.close();
+        activeConn = null;
+        setStatus("جاهز للربط", true);
+        renderDisconnectedPeer("تم قطع الاتصال");
+      });
+    }
+
+    function renderDisconnectedPeer(message = "لا يوجد جهاز متصل حالياً") {
+      activeConn = null;
+      connBadge.textContent = "غير متصل";
+      connBadge.className = "badge badge-muted";
+      transferBadge.textContent = "بانتظار الاتصال";
+      transferBadge.className = "badge badge-muted";
+      peerBox.className = "peer-box";
+      peerBox.innerHTML = `
+        <strong>${escapeHtml(message)}</strong>
+        <div>أدخل الكود الذي شاركه معك الطرف الآخر لفتح قناة النقل المباشرة.</div>
+      `;
+    }
+
+    function createTransferRow(id, name, size, direction) {
+      const row = document.createElement("div");
+      row.className = "transfer-item";
+      row.id = "tx-" + id;
+      const roleClass = direction === "send" ? "role-send" : "role-recv";
+      const roleText = direction === "send" ? "أنت ترسل" : "أنت تستقبل";
+      row.innerHTML = `
+        <div class="file-meta">
+          <span><span class="role-tag ${roleClass}">${roleText}</span>${escapeHtml(name)}</span>
+          <span class="tx-actions">
+            <span id="tx-meta-${id}">${formatBytes(size)} • جاري البدء</span>
+            <button class="btn-mini" type="button" id="tx-cancel-${id}">إلغاء</button>
+          </span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="tx-bar-${id}"></div>
+        </div>
+      `;
+      transferQueue.prepend(row);
+      document.getElementById("tx-cancel-" + id).addEventListener("click", () => {
+        cancelTransferById(id, "تم الإلغاء يدوياً", true);
+      });
+      refreshSummary();
+    }
+
+    function updateTransferRow(id, percent, extraText = "") {
+      const bar = document.getElementById("tx-bar-" + id);
+      const meta = document.getElementById("tx-meta-" + id);
+      if (bar) bar.style.width = Math.min(100, Math.max(0, percent)) + "%";
+      if (meta) meta.textContent = `${Math.round(percent)}%${extraText ? " • " + extraText : ""}`;
+    }
+
+    function waitForBufferDrain(conn) {
+      return new Promise((resolve) => {
+        const dc = conn.dataChannel;
+        if (!dc || dc.bufferedAmount <= BUFFER_THRESHOLD) return resolve();
+        const timer = setInterval(() => {
+          if (!conn.open || dc.bufferedAmount <= BUFFER_THRESHOLD) {
+            clearInterval(timer);
+            resolve();
+          }
+        }, 50);
+      });
+    }
+
+    function bindConnection(conn) {
+      if (activeConn && activeConn !== conn) {
+        intentionalDisconnect = true;
+        activeConn.close();
+      }
+      activeConn = conn;
+      intentionalDisconnect = false;
+      setStatus("جاري إتمام الربط...", false);
+
+      conn.on("open", () => {
+        const myName = usernameInput.value.trim() || "مستخدم LinkDrop";
+        conn.send({ type: "hello", name: myName });
+        setStatus("متصل مباشرة", true);
+        renderConnectedPeer(conn.peer, conn.peer);
+      });
+
+      conn.on("data", (data) => {
+        if (!data || typeof data !== "object") return;
+        if (data.type === "hello") {
+          renderConnectedPeer(conn.peer, data.name);
+        } else if (data.type === "peer-disconnect") {
+          intentionalDisconnect = true;
+          cancelAllTransfers("الطرف الآخر قطع الاتصال");
+          conn.close();
+          setStatus("جاهز للربط", true);
+          renderDisconnectedPeer("الطرف الآخر قطع الاتصال");
+        } else if (data.type === "file-start") {
+          incomingFiles[data.fileId] = {
+            name: data.name,
+            size: data.size,
+            mime: data.mime || "application/octet-stream",
+            chunks: [],
+            received: 0,
+            startedAt: Date.now()
+          };
+          createTransferRow(data.fileId, data.name, data.size, "recv");
+        } else if (data.type === "file-chunk") {
+          const item = incomingFiles[data.fileId];
+          if (!item) return;
+          item.chunks.push(data.chunk);
+          item.received += data.chunk.byteLength || data.chunk.length || 0;
+          const pct = item.size ? (item.received / item.size) * 100 : 100;
+          const elapsed = Math.max(0.5, (Date.now() - item.startedAt) / 1000);
+          const speed = item.received / elapsed;
+          const eta = speed > 0 ? (item.size - item.received) / speed : 0;
+          updateTransferRow(data.fileId, pct, `${formatBytes(speed)}/ث • ${formatDuration(eta)}`);
+        } else if (data.type === "file-end") {
+          const item = incomingFiles[data.fileId];
+          if (!item) return;
+          const isComplete = !item.size || item.received >= item.size;
+          const blob = new Blob(item.chunks, { type: item.mime });
+          readyDownloads[data.fileId] = { blob, name: item.name };
+          delete incomingFiles[data.fileId];
+
+          if (!isComplete) {
+            markTransferCancelled(data.fileId, `ناقص (${formatBytes(item.received)} من ${formatBytes(item.size)})`);
+            attachSaveButton(data.fileId);
+            showToast("ملف ناقص", `وصل جزء من ${item.name} فقط، يمكنك تجربته أو حفظ المتاح يدوياً.`, "warn");
+            return;
+          }
+
+          try {
+            triggerBlobDownload(data.fileId);
+          } catch (_) {}
+          attachSaveButton(data.fileId);
+          markTransferDone(data.fileId, "اكتمل — جاهز في Downloads");
+          showToast("تم الاستلام", `تم تجهيز ${item.name} — لو التنزيل التلقائي وقف اضغط «حفظ الملف».`, "success");
+        } else if (data.type === "file-cancel") {
+          cancelTransferById(data.fileId, "ألغى الطرف الآخر الملف", false);
+        }
+      });
+
+      conn.on("close", () => {
+        if (!intentionalDisconnect) {
+          cancelAllTransfers("انقطع الاتصال بالطرف الآخر");
+          setStatus("جاهز للربط", true);
+          renderDisconnectedPeer("انقطع الاتصال بالطرف الآخر");
+        }
+      });
+
+      conn.on("error", () => {
+        cancelAllTransfers("فشل الاتصال المباشر");
+        setStatus("تعذر الاتصال — جرّب الداتا", false);
+        renderDisconnectedPeer("فشل الاتصال المباشر");
+      });
+    }
+
+    function initPeer() {
+      if (typeof Peer === "undefined") {
+        myCodeEl.textContent = "غير متاح";
+        setStatus("تعذر تحميل محرك الربط", false);
+        return;
+      }
+      if (peer) peer.destroy();
+
+      const code = generateCode();
+      myCodeEl.textContent = code;
+      setStatus("جاري الاتصال بالخادم...", false);
+
+      peer = new Peer(code, { config: RTC_CONFIG });
+
+      peer.on("open", (id) => {
+        myCodeEl.textContent = id;
+        setStatus("جاهز للربط", true);
+        const hashCode = (location.hash || "").replace(/^#room=/, "").trim();
+        if (hashCode && hashCode !== id && !searchCodeInput.value) {
+          searchCodeInput.value = hashCode;
+        }
+      });
+
+      peer.on("connection", (conn) => bindConnection(conn));
+
+      peer.on("error", (err) => {
+        console.error(err);
+        setStatus("تعذر الربط — جرّب الداتا", false);
+      });
+    }
+
+    async function sendFiles(fileList) {
+      if (!activeConn || !activeConn.open) {
+        showToast("تنبيه الاتصال", "اتصل بجهاز آخر أولاً قبل إرسال الملفات.", "warn");
+        return;
+      }
+      for (const file of Array.from(fileList)) {
+        if (file.size >= LARGE_FILE_WARN_BYTES) {
+          showToast("ملف كبير جداً", `تم بدء إرسال "${file.name}" (${formatBytes(file.size)}) — خلّي الشاشة مفتوحة أثناء النقل.`, "warn");
+        }
+        const fileId = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+        const controller = { cancelled: false };
+        activeSendControllers[fileId] = controller;
+        createTransferRow(fileId, file.name, file.size, "send");
+
+        activeConn.send({
+          type: "file-start",
+          fileId,
+          name: file.name,
+          size: file.size,
+          mime: file.type
+        });
+
+        const startedAt = Date.now();
+        let offset = 0;
+
+        while (offset < file.size) {
+          if (controller.cancelled || !activeConn || !activeConn.open) {
+            delete activeSendControllers[fileId];
+            markTransferCancelled(fileId, "توقف الإرسال");
+            break;
+          }
+          await waitForBufferDrain(activeConn);
+          const slice = file.slice(offset, offset + CHUNK_SIZE);
+          const buffer = await slice.arrayBuffer();
+          activeConn.send({ type: "file-chunk", fileId, chunk: buffer });
+          offset += buffer.byteLength;
+
+          const elapsed = Math.max(0.5, (Date.now() - startedAt) / 1000);
+          const speed = offset / elapsed;
+          const eta = speed > 0 ? (file.size - offset) / speed : 0;
+          updateTransferRow(fileId, (offset / file.size) * 100, `${formatBytes(speed)}/ث • ${formatDuration(eta)}`);
+        }
+
+        if (!controller.cancelled && activeConn && activeConn.open) {
+          activeConn.send({ type: "file-end", fileId });
+          delete activeSendControllers[fileId];
+          markTransferDone(fileId, "تم الإرسال");
+        }
+      }
+    }
+
+    copyCodeBtn.addEventListener("click", async () => {
+      const code = myCodeEl.textContent.trim();
+      if (!code || code === "----") return;
+      const ok = await copyTextSafe(code);
+      copyCodeBtn.textContent = ok ? "تم النسخ" : "تعذر";
+      showToast(ok ? "تم نسخ الكود" : "تعذر النسخ", ok ? `الكود ${code} جاهز للمشاركة.` : "انسخ الكود يدوياً من الصندوق.", ok ? "success" : "warn");
+      setTimeout(() => (copyCodeBtn.textContent = "نسخ"), 1500);
+    });
+
+    copyLinkBtn.addEventListener("click", async () => {
+      const code = myCodeEl.textContent.trim();
+      if (!code || code === "----") return;
+      const isHosted = location.protocol === "https:" || location.protocol === "http:";
+      const shareUrl = `${isHosted ? location.href.split("#")[0] : "LinkDrop_Mustafa_elAmreke_v8.html"}#room=${encodeURIComponent(code)}`;
+      const ok = await copyTextSafe(shareUrl);
+      copyLinkBtn.innerHTML = ok ? "<span>✅</span><span>تم نسخ الرابط</span>" : "<span>⚠️</span><span>تعذر النسخ</span>";
+      if (!isHosted) {
+        showToast("رابط محلي (غير منشور)", "ارفعه على HTTPS عشان الرابط يفتح عند غيرك تلقائياً.", "warn");
+      } else {
+        showToast(ok ? "تم نسخ رابط الدعوة" : "تعذر النسخ", ok ? "ابعت الرابط للطرف التاني وهيملأ الكود تلقائياً." : "جرّب نسخ الكود المباشر.", ok ? "success" : "warn");
+      }
+      setTimeout(() => (copyLinkBtn.innerHTML = "<span>🔗</span><span>نسخ رابط الدعوة</span>"), 1500);
+    });
+
+    regenBtn.addEventListener("click", initPeer);
+
+    connectBtn.addEventListener("click", () => {
+      const targetCode = searchCodeInput.value.trim();
+      if (!targetCode) {
+        renderDisconnectedPeer("أدخل كود الجهاز أولاً");
+        return;
+      }
+      if (!peer) { initPeer(); return; }
+      const conn = peer.connect(targetCode, { reliable: true });
+      bindConnection(conn);
+    });
+
+    clearQueueBtn.addEventListener("click", () => {
+      transferQueue.querySelectorAll(".transfer-item.done, .transfer-item.cancelled").forEach(el => el.remove());
+      refreshSummary();
+    });
+
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files.length) sendFiles(fileInput.files);
+      fileInput.value = "";
+    });
+
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => { dropzone.classList.remove("dragover"); });
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer?.files?.length) sendFiles(e.dataTransfer.files);
+    });
+
+
+    const toastStack = document.getElementById("toastStack");
+    function showToast(title, message, variant = "success") {
+      if (!toastStack) return;
+      const card = document.createElement("div");
+      card.className = `toast-card ${variant === "warn" ? "warn" : variant === "error" ? "error" : ""}`;
+      const icon = variant === "warn" ? "⚠️" : variant === "error" ? "⛔" : "✅";
+      card.innerHTML = `
+        <div class="toast-icon">${icon}</div>
+        <div class="toast-body">
+          <div class="toast-title">${escapeHtml(title)}</div>
+          <div class="toast-msg">${escapeHtml(message)}</div>
+        </div>
+        <button class="toast-close" type="button" aria-label="إغلاق">✕</button>
+      `;
+      card.querySelector(".toast-close").addEventListener("click", () => card.remove());
+      toastStack.appendChild(card);
+      setTimeout(() => { if (card.isConnected) card.remove(); }, 4500);
+    }
+
+    let deferredInstallPrompt = null;
+    const installAppBtn = document.getElementById("installAppBtn");
+    const howToHostBtn = document.getElementById("howToHostBtn");
+    const guideModal = document.getElementById("guideModal");
+    const closeGuideBtn = document.getElementById("closeGuideBtn");
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installAppBtn.innerHTML = "<span>⚡</span><span>تثبيت LinkDrop الآن</span>";
+    });
+
+    installAppBtn?.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice?.outcome === "accepted") {
+          showToast("تم التثبيت", "أصبح LinkDrop تطبيقاً مستقلاً على جهازك.", "success");
+        }
+        return;
+      }
+      guideModal?.classList.add("open");
+    });
+
+    howToHostBtn?.addEventListener("click", () => guideModal?.classList.add("open"));
+    closeGuideBtn?.addEventListener("click", () => guideModal?.classList.remove("open"));
+    guideModal?.addEventListener("click", (e) => {
+      if (e.target === guideModal) guideModal.classList.remove("open");
+    });
+
+    // Fallback قوي للنسخ حتى لو المتصفح قفل Clipboard API
+    async function copyTextSafe(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    initPeer();
+  </script>
+
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal-card">
+      <h3 id="guideTitle">إزاي يظهر كـ «تطبيق» مش صفحة عادية؟</h3>
+      <p>المتصفح بيطلع شاشة تثبيت احترافية لما تفتح LinkDrop من رابط HTTPS (مش ملف محلي).</p>
+      <ul class="modal-steps">
+        <li><strong>1. أندرويد (Chrome):</strong> افتح الرابط → القائمة (⋮) → <em>إضافة إلى الشاشة الرئيسية</em> أو <em>تثبيت التطبيق</em>.</li>
+        <li><strong>2. آيفون (Safari):</strong> زر المشاركة (⬆️) → <em>إضافة إلى الشاشة الرئيسية</em>.</li>
+        <li><strong>3. كمبيوتر:</strong> أيقونة التثبيت في شريط العنوان أو اضغط «تثبيت التطبيق».</li>
+      </ul>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button class="btn btn-primary" type="button" id="closeGuideBtn">تمام، فهمت</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
