@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>elAmreke | created by Hema Lio</title>
+
+  <!-- Google Fonts: Cairo (Arabic) & JetBrains Mono (Telemetry/Console/IDs) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- PeerJS (WebRTC DataChannel Signaling) -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+  <!-- QRCode.js for instant mobile pairing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-obsidian: #05070c;
+      --bg-surface: rgba(11, 15, 25, 0.72);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      font-family: 'Cairo', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 82% 12%, rgba(56, 189, 248, 0.09) 0%, transparent 40%),
+        radial-gradient(circle at 14% 86%, rgba(129, 140, 248, 0.09) 0%, transparent 42%),
+        radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.35) 0%, transparent 65%);
+    }
+
+    .glass-panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .wordmark-gradient {
+      background: linear-gradient(125deg, #f8fafc 0%, #38bdf8 48%, #818cf8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    #splash-screen {
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
+    }
+    #splash-screen.splash-hidden {
+      opacity: 0;
+      transform: scale(1.03);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .reveal-up {
+      animation: revealUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes revealUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 28px -10px rgba(56, 189, 248, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px -8px rgba(99, 102, 241, 0.5);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0) scale(0.985);
+    }
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border-subtle);
+      color: #e2e8f0;
+      transition: all 0.18s ease;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.075);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #ffffff;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      position: relative;
+      display: inline-block;
+    }
+    .status-dot.ping::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 1.5px solid currentColor;
+      opacity: 0.55;
+      animation: softPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    @keyframes softPing {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .bubble-sent {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(99, 102, 241, 0.24));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .bubble-received {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .bubble-system {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .dropzone-active {
+      border-color: rgba(56, 189, 248, 0.75) !important;
+      background: rgba(56, 189, 248, 0.07) !important;
+    }
+
+    #qrcode-box img, #qrcode-box canvas {
+      border-radius: 10px;
+      padding: 6px;
+      background: #ffffff;
+      width: 112px !important;
+      height: 112px !important;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.45);
+    }
+
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: calc(100% - 32px);
+      max-width: 380px;
+      pointer-events: none;
+    }
+    .toast-item {
+      animation: toastSlide 0.25s ease forwards;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="selection:bg-sky-400/25 selection:text-sky-100">
+
+  <div class="ambient-glow"></div>
+  <div id="toast-container"></div>
+
+  <!-- Fixed Top Credit Bar -->
+  <div id="fixed-credit-bar" dir="ltr"
+    class="fixed top-0 left-0 right-0 z-[100] h-10 sm:h-11 px-3.5 sm:px-6 flex items-center justify-between bg-[#05070c]/85 backdrop-blur-xl border-b border-white/[0.08] shadow-lg">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0"></span>
+      <span class="font-mono-tech text-[11px] sm:text-xs font-semibold text-slate-200 tracking-wide truncate">
+        Hema Abd
+      </span>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+      <span class="font-mono-tech inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold text-sky-300 bg-sky-500/10 border border-sky-400/25 truncate">
+        <span class="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0"></span>
+        created by Hema Lio
+      </span>
+    </div>
+  </div>
+
+  <!-- Splash Screen -->
+  <section id="splash-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-between pt-14 pb-6 px-6 sm:pt-16 sm:pb-10 sm:px-10 bg-[#05070c]">
+    <canvas id="mesh-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+    <div class="relative z-10 w-full max-w-4xl flex items-center justify-center">
+      <span class="font-mono-tech text-xs px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.09] text-slate-300" dir="ltr">
+        P2P WebRTC DataChannel
+      </span>
+    </div>
+
+    <div class="relative z-10 flex flex-col items-center text-center reveal-up">
+      <div class="font-mono-tech text-5xl sm:text-7xl font-black tracking-tight wordmark-gradient" dir="ltr">
+        elAmreke
+      </div>
+      <p class="font-mono-tech text-xs sm:text-sm text-slate-400 mt-3" dir="ltr">
+        created by Hema Lio
+      </p>
+
+      <button id="enter-workspace-btn" class="btn-primary mt-9 px-9 py-4 rounded-2xl text-base sm:text-lg font-bold flex items-center gap-3 cursor-pointer">
+        <span>أهلاً بك.. للدخول اضغط هنا</span>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5"/>
+          <path d="m12 19-7-7 7-7"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="relative z-10 text-center text-[11px] font-mono-tech text-slate-500" dir="ltr">
+      elAmreke — created by Hema Lio
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main id="workspace-screen" class="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-6 pt-14 sm:pt-16 pb-6 flex flex-col gap-4 min-h-screen">
+    <header class="glass-panel rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-indigo-500/25 border border-sky-400/30 flex items-center justify-center text-sky-400">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"/>
+            <circle cx="6" cy="12" r="3"/>
+            <circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-mono-tech text-xl font-bold tracking-tight wordmark-gradient leading-none" dir="ltr">elAmreke</h1>
+          <p class="font-mono-tech text-[11px] text-slate-400 mt-0.5" dir="ltr">created by Hema Lio</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div id="status-pill" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-amber-400/25 bg-amber-500/10 text-amber-300 text-xs font-semibold">
+          <span id="status-dot" class="status-dot ping bg-amber-400 text-amber-400"></span>
+          <span id="status-label">في انتظار الاتصال</span>
+        </div>
+
+        <button id="mute-toggle-btn" title="تفعيل أو كتم صوت الإشعارات"
+          class="btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <span id="sound-label">الصوت مفعّل</span>
+        </button>
+
+        <button id="console-toggle-btn"
+          class="btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <span>السجل التقني</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Pairing Panel -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-5 rounded-xl p-4 bg-white/[0.02] border border-white/[0.07] flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-bold text-slate-200">هوية الاتصال الخاصة بك</span>
+            <span class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-400/20" dir="ltr">NODE ID</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-[#05070c]/90 rounded-xl px-4 py-2.5 border border-white/[0.09]">
+            <code id="my-peer-id" class="font-mono-tech text-xl font-bold tracking-widest text-sky-400" dir="ltr">EA-....</code>
+            <button id="copy-id-btn" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">
+              نسخ الكود
+            </button>
+          </div>
+
+          <button id="copy-invite-btn" class="btn-secondary w-full py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer">
+            <span>نسخ رابط الدعوة المباشر</span>
+          </button>
+        </div>
+
+        <div class="lg:col-span-3 rounded-xl p-3 bg-white/[0.02] border border-white/[0.07] flex items-center justify-center gap-4">
+          <div id="qrcode-box" class="flex items-center justify-center rounded-xl bg-white/5 p-1"></div>
+          <div class="flex flex-col gap-1 lg:hidden xl:flex">
+            <span class="text-xs font-bold text-slate-200">ربط سريع بالكاميرا</span>
+            <p class="text-[11px] text-slate-400 leading-relaxed max-w-[140px]">امسح الرمز بهاتف آخر للاتصال الفوري.</p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 rounded-xl p-4 bg-white/[0.02] border border-white/[0.07] flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-bold text-slate-200">الاتصال بجهاز آخر</span>
+            <span id="remote-status-tag" class="text-[11px] text-slate-400 font-medium">غير مرتبط</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="remote-id-input" type="text" dir="ltr" placeholder="EA-XXXX"
+              class="font-mono-tech flex-1 bg-[#05070c]/90 rounded-xl px-3.5 py-2.5 text-base font-semibold tracking-wider text-white placeholder-slate-600 border border-white/[0.1] focus:border-sky-400/70 focus:outline-none transition" />
+            <button id="connect-btn" class="btn-primary px-6 py-2.5 rounded-xl text-sm font-bold cursor-pointer shrink-0">
+              اتصال
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <span>بروتوكول: WebRTC DataChannel</span>
+            <button id="disconnect-btn" class="hidden text-rose-400 hover:text-rose-300 font-semibold cursor-pointer">
+              قطع الاتصال
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Telemetry -->
+    <section id="telemetry-bar" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="glass-panel rounded-xl px-4 py-3 flex flex-col gap-1">
+        <span class="text-[11px] text-slate-400 font-medium">حالة التشفير</span>
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="font-mono-tech text-sm sm:text-base font-bold text-slate-100" dir="ltr">E2E DTLS</span>
+        </div>
+      </div>
+      <div class="glass-panel rounded-xl px-4 py-3 flex flex-col gap-1">
+        <span class="text-[11px] text-slate-400 font-medium">سرعة النقل الحالية</span>
+        <span id="telemetry-speed" class="font-mono-tech text-sm sm:text-base font-bold text-sky-400" dir="ltr">0.00 MB/s</span>
+      </div>
+      <div class="glass-panel rounded-xl px-4 py-3 flex flex-col gap-1">
+        <span class="text-[11px] text-slate-400 font-medium">زمن الاستجابة (Ping)</span>
+        <span id="telemetry-ping" class="font-mono-tech text-sm sm:text-base font-bold text-indigo-300" dir="ltr">-- ms</span>
+      </div>
+      <div class="glass-panel rounded-xl px-4 py-3 flex flex-col gap-1">
+        <span class="text-[11px] text-slate-400 font-medium">إجمالي البيانات المنقولة</span>
+        <span id="telemetry-total" class="font-mono-tech text-sm sm:text-base font-bold text-slate-100" dir="ltr">0.00 MB</span>
+      </div>
+    </section>
+
+    <!-- Chat + File Transfer -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+      <div class="lg:col-span-7 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col min-h-[420px] max-h-[560px]">
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.07]">
+          <h2 class="text-sm sm:text-base font-bold text-white">الشات الفوري المباشر</h2>
+          <span id="chat-state-badge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/[0.04] text-slate-400 border border-white/[0.08]">
+            بانتظار الاتصال
+          </span>
+        </div>
+
+        <div id="chat-messages" class="flex-1 overflow-y-auto flex flex-col gap-2.5 px-1 pb-2">
+          <div class="bubble-system self-center text-center text-xs text-slate-400 px-4 py-2 rounded-xl max-w-[90%]">
+            شارك الكود أو امسح رمز QR لبدء المحادثة المباشرة ونقل الملفات.
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 mt-2 mb-2 overflow-x-auto pb-1">
+          <button type="button" class="emoji-btn btn-secondary px-2.5 py-1 rounded-lg text-sm cursor-pointer">👋</button>
+          <button type="button" class="emoji-btn btn-secondary px-2.5 py-1 rounded-lg text-sm cursor-pointer">🔥</button>
+          <button type="button" class="emoji-btn btn-secondary px-2.5 py-1 rounded-lg text-sm cursor-pointer">✅</button>
+          <button type="button" class="emoji-btn btn-secondary px-2.5 py-1 rounded-lg text-sm cursor-pointer">🚀</button>
+        </div>
+
+        <form id="chat-form" class="flex gap-2">
+          <input id="chat-input" type="text" disabled placeholder="اكتب رسالتك هنا..."
+            class="flex-1 bg-[#05070c]/90 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 border border-white/[0.1] focus:border-sky-400/70 focus:outline-none disabled:opacity-45" />
+          <button id="chat-send-btn" type="submit" disabled class="btn-primary px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer">
+            إرسال
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-5 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3 min-h-[420px] max-h-[560px]">
+        <div class="flex items-center justify-between pb-3 border-b border-white/[0.07]">
+          <h2 class="text-sm sm:text-base font-bold text-white">نقل الملفات المباشر</h2>
+          <span class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-400/25" dir="ltr">64KB CHUNKS</span>
+        </div>
+
+        <label id="file-dropzone" class="rounded-xl border-2 border-dashed border-white/[0.14] p-5 text-center cursor-pointer flex flex-col items-center gap-2 transition hover:border-sky-400/50">
+          <input id="file-input" type="file" multiple class="hidden" />
+          <span class="text-xs sm:text-sm font-bold text-slate-200">اسحب الملفات هنا أو اضغط للاختيار</span>
+          <span class="text-[11px] text-slate-400">نقل مباشر بدون سيرفر وسيط</span>
+        </label>
+
+        <div id="transfer-progress-box" class="hidden rounded-xl p-3 bg-white/[0.03] border border-white/[0.08] flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span id="transfer-filename" class="font-semibold text-slate-200 truncate max-w-[65%]">—</span>
+            <span id="transfer-percent" class="font-mono-tech text-sky-400" dir="ltr">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-white/[0.07] overflow-hidden">
+            <div id="transfer-bar" class="h-full bg-gradient-to-r from-sky-400 to-indigo-500 w-0 transition-all duration-150"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono-tech" dir="ltr">
+            <span id="transfer-speed">0.00 MB/s</span>
+            <span id="transfer-eta">ETA --s</span>
+          </div>
+        </div>
+
+        <div id="transfers-list" class="flex-1 overflow-y-auto flex flex-col gap-2"></div>
+      </div>
+    </section>
+
+    <!-- Live Console -->
+    <section id="console-drawer" class="hidden glass-panel rounded-2xl p-4">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-mono-tech text-xs font-bold text-indigo-300" dir="ltr">LIVE NETWORK CONSOLE</span>
+        <button id="clear-console-btn" class="text-xs text-slate-400 hover:text-white cursor-pointer">مسح السجل</button>
+      </div>
+      <div id="console-logs" class="font-mono-tech text-[11px] space-y-1 max-h-40 overflow-y-auto text-slate-300" dir="ltr"></div>
+    </section>
+  </main>
+
+  <script>
+    // elAmreke — created by Hema Lio
+    const CHUNK_SIZE = 65536;
+    const splashEl = document.getElementById('splash-screen');
+    const enterBtn = document.getElementById('enter-workspace-btn');
+    const consoleDrawer = document.getElementById('console-drawer');
+    const consoleLogs = document.getElementById('console-logs');
+    const muteBtn = document.getElementById('mute-toggle-btn');
+    const soundLabel = document.getElementById('sound-label');
+
+    let isMuted = false;
+    let peer = null;
+    let conn = null;
+    let myId = '';
+    let totalBytes = 0;
+    let pingInterval = null;
+    let lastPingSent = 0;
+
+    function logTech(msg) {
+      if (!consoleLogs) return;
+      const line = document.createElement('div');
+      const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+      line.textContent = `[${time}] ${msg}`;
+      consoleLogs.appendChild(line);
+      consoleLogs.scrollTop = consoleLogs.scrollHeight;
+    }
+
+    function showToast(text) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast-item glass-panel px-4 py-2.5 rounded-xl text-xs font-semibold text-white text-center border border-sky-400/30';
+      el.textContent = text;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function playBeep() {
+      if (isMuted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = 680;
+        gain.gain.value = 0.04;
+        osc.start();
+        osc.stop(ctx.currentTime + 0.09);
+      } catch (_) {}
+    }
+
+    enterBtn.addEventListener('click', () => splashEl.classList.add('splash-hidden'));
+    document.getElementById('console-toggle-btn').addEventListener('click', () => consoleDrawer.classList.toggle('hidden'));
+    document.getElementById('clear-console-btn').addEventListener('click', () => (consoleLogs.innerHTML = ''));
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      soundLabel.textContent = isMuted ? 'الصوت مكتوم' : 'الصوت مفعّل';
+    });
+
+    // Mesh Canvas
+    (function initMesh() {
+      const canvas = document.getElementById('mesh-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w, h, nodes = [];
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        nodes = Array.from({ length: 36 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45
+        }));
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          a.x += a.vx; a.y += a.vy;
+          if (a.x < 0 || a.x > w) a.vx *= -1;
+          if (a.y < 0 || a.y > h) a.vy *= -1;
+          ctx.fillStyle = 'rgba(56,189,248,0.5)';
+          ctx.beginPath(); ctx.arc(a.x, a.y, 1.8, 0, Math.PI * 2); ctx.fill();
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < 130) {
+              ctx.strokeStyle = `rgba(129,140,248,${0.18 * (1 - d / 130)})`;
+              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    function setConnectedUI(connected, remoteId = '') {
+      const pill = document.getElementById('status-pill');
+      const dot = document.getElementById('status-dot');
+      const label = document.getElementById('status-label');
+      const tag = document.getElementById('remote-status-tag');
+      const disBtn = document.getElementById('disconnect-btn');
+      const chatInput = document.getElementById('chat-input');
+      const chatSend = document.getElementById('chat-send-btn');
+      const chatBadge = document.getElementById('chat-state-badge');
+
+      chatInput.disabled = !connected;
+      chatSend.disabled = !connected;
+      disBtn.classList.toggle('hidden', !connected);
+
+      if (connected) {
+        pill.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 text-emerald-300 text-xs font-semibold';
+        dot.className = 'status-dot ping bg-emerald-400 text-emerald-400';
+        label.textContent = 'متصل مباشرة';
+        tag.textContent = remoteId;
+        chatBadge.textContent = 'متصل';
+      } else {
+        pill.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-amber-400/25 bg-amber-500/10 text-amber-300 text-xs font-semibold';
+        dot.className = 'status-dot ping bg-amber-400 text-amber-400';
+        label.textContent = 'في انتظار الاتصال';
+        tag.textContent = 'غير مرتبط';
+        chatBadge.textContent = 'بانتظار الاتصال';
+      }
+    }
+
+    function appendMessage(text, type = 'received') {
+      const box = document.getElementById('chat-messages');
+      const el = document.createElement('div');
+      const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      if (type === 'system') {
+        el.className = 'bubble-system self-center text-center text-xs text-slate-300 px-4 py-1.5 rounded-xl';
+        el.textContent = text;
+      } else {
+        el.className = `${type === 'sent' ? 'bubble-sent self-end' : 'bubble-received self-start'} max-w-[82%] px-3.5 py-2 rounded-2xl text-sm text-white`;
+        el.innerHTML = `<div>${escapeHtml(text)}</div><div class="text-[10px] text-slate-400 mt-1 text-left">${time}</div>`;
+      }
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function renderQR(peerId) {
+      const qrBox = document.getElementById('qrcode-box');
+      qrBox.innerHTML = '';
+      const url = `${location.origin}${location.pathname}?id=${encodeURIComponent(peerId)}`;
+      new QRCode(qrBox, { text: url, width: 112, height: 112 });
+    }
+
+    function initPeer() {
+      const code = 'EA-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+      peer = new Peer(code);
+      peer.on('open', id => {
+        myId = id;
+        document.getElementById('my-peer-id').textContent = id;
+        renderQR(id);
+        logTech(`Peer open: ${id}`);
+
+        const params = new URLSearchParams(location.search);
+        const target = params.get('id');
+        if (target && target !== myId) {
+          document.getElementById('remote-id-input').value = target;
+          connectToPeer(target);
+        }
+      });
+      peer.on('connection', incoming => bindConnection(incoming));
+      peer.on('error', err => logTech(`Peer error: ${err.type}`));
+    }
+
+    function connectToPeer(remoteId) {
+      if (!peer || !remoteId) return;
+      const c = peer.connect(remoteId.trim().toUpperCase(), { reliable: true });
+      bindConnection(c);
+    }
+
+    let incomingFile = null;
+    let incomingChunks = [];
+    let incomingReceived = 0;
+
+    function bindConnection(c) {
+      conn = c;
+      conn.on('open', () => {
+        setConnectedUI(true, conn.peer);
+        appendMessage(`تم الاتصال بنجاح مع ${conn.peer}`, 'system');
+        logTech(`DataChannel open with ${conn.peer}`);
+        startPing();
+      });
+
+      conn.on('data', data => {
+        if (data && data.type === 'ping') {
+          conn.send({ type: 'pong', t: data.t });
+          return;
+        }
+        if (data && data.type === 'pong') {
+          const rtt = Math.round(performance.now() - data.t);
+          document.getElementById('telemetry-ping').textContent = `${rtt} ms`;
+          return;
+        }
+        if (data && data.type === 'chat') {
+          appendMessage(data.text, 'received');
+          playBeep();
+          return;
+        }
+        if (data && data.type === 'file-meta') {
+          incomingFile = data;
+          incomingChunks = [];
+          incomingReceived = 0;
+          logTech(`Receiving file: ${data.name} (${data.size} bytes)`);
+          return;
+        }
+        if (data && data.type === 'file-chunk') {
+          incomingChunks.push(data.chunk);
+          incomingReceived += data.chunk.byteLength;
+          totalBytes += data.chunk.byteLength;
+          document.getElementById('telemetry-total').textContent = `${(totalBytes / 1048576).toFixed(2)} MB`;
+          return;
+        }
+        if (data && data.type === 'file-end' && incomingFile) {
+          const blob = new Blob(incomingChunks);
+          addTransferCard(incomingFile.name, blob, 'received');
+          playBeep();
+          showToast(`تم استلام الملف: ${incomingFile.name}`);
+          incomingFile = null;
+        }
+      });
+
+      conn.on('close', () => {
+        setConnectedUI(false);
+        appendMessage('انقطع الاتصال', 'system');
+        stopPing();
+      });
+    }
+
+    function startPing() {
+      stopPing();
+      pingInterval = setInterval(() => {
+        if (conn && conn.open) {
+          lastPingSent = performance.now();
+          conn.send({ type: 'ping', t: lastPingSent });
+        }
+      }, 2500);
+    }
+
+    function stopPing() {
+      if (pingInterval) clearInterval(pingInterval);
+      document.getElementById('telemetry-ping').textContent = '-- ms';
+    }
+
+    function addTransferCard(name, blob, direction) {
+      const list = document.getElementById('transfers-list');
+      const url = URL.createObjectURL(blob);
+      const card = document.createElement('div');
+      card.className = 'rounded-xl p-3 bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-2';
+      card.innerHTML = `
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-slate-100 truncate">${escapeHtml(name)}</div>
+          <div class="text-[10px] text-slate-400">${direction === 'received' ? 'مستلم' : 'مرسل'} • ${(blob.size / 1024).toFixed(1)} KB</div>
+        </div>
+        <a href="${url}" download="${escapeHtml(name)}" class="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">حفظ الملف</a>
+      `;
+      list.prepend(card);
+    }
+
+    async function sendFile(file) {
+      if (!conn || !conn.open) return showToast('اتصل بجهاز آخر أولاً');
+      const box = document.getElementById('transfer-progress-box');
+      const bar = document.getElementById('transfer-bar');
+      const pct = document.getElementById('transfer-percent');
+      const fname = document.getElementById('transfer-filename');
+      const spd = document.getElementById('transfer-speed');
+      const eta = document.getElementById('transfer-eta');
+
+      box.classList.remove('hidden');
+      fname.textContent = file.name;
+      conn.send({ type: 'file-meta', name: file.name, size: file.size });
+
+      const start = performance.now();
+      let offset = 0;
+      while (offset < file.size) {
+        const slice = file.slice(offset, offset + CHUNK_SIZE);
+        const buf = await slice.arrayBuffer();
+        conn.send({ type: 'file-chunk', chunk: buf });
+        offset += buf.byteLength;
+        totalBytes += buf.byteLength;
+
+        const elapsed = Math.max((performance.now() - start) / 1000, 0.001);
+        const mbps = (offset / 1048576) / elapsed;
+        const progress = Math.round((offset / file.size) * 100);
+        const remSec = mbps > 0 ? Math.ceil(((file.size - offset) / 1048576) / mbps) : 0;
+
+        bar.style.width = `${progress}%`;
+        pct.textContent = `${progress}%`;
+        spd.textContent = `${mbps.toFixed(2)} MB/s`;
+        eta.textContent = `ETA ${remSec}s`;
+        document.getElementById('telemetry-speed').textContent = `${mbps.toFixed(2)} MB/s`;
+        document.getElementById('telemetry-total').textContent = `${(totalBytes / 1048576).toFixed(2)} MB`;
+      }
+      conn.send({ type: 'file-end' });
+      addTransferCard(file.name, file, 'sent');
+      showToast(`تم إرسال الملف: ${file.name}`);
+    }
+
+    document.getElementById('connect-btn').addEventListener('click', () => connectToPeer(document.getElementById('remote-id-input').value));
+    document.getElementById('disconnect-btn').addEventListener('click', () => conn && conn.close());
+
+    document.getElementById('copy-id-btn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(myId);
+      showToast('تم نسخ الكود');
+    });
+
+    document.getElementById('copy-invite-btn').addEventListener('click', () => {
+      const url = `${location.origin}${location.pathname}?id=${encodeURIComponent(myId)}`;
+      navigator.clipboard?.writeText(url);
+      showToast('تم نسخ رابط الدعوة');
+    });
+
+    document.getElementById('chat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text || !conn || !conn.open) return;
+      conn.send({ type: 'chat', text });
+      appendMessage(text, 'sent');
+      input.value = '';
+    });
+
+    document.querySelectorAll('.emoji-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('chat-input');
+        if (input.disabled) return;
+        input.value += btn.textContent;
+        input.focus();
+      });
+    });
+
+    const dropzone = document.getElementById('file-dropzone');
+    const fileInput = document.getElementById('file-input');
+    fileInput.addEventListener('change', () => {
+      [...fileInput.files].forEach(sendFile);
+      fileInput.value = '';
+    });
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dropzone-active'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dropzone-active'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dropzone-active');
+      [...e.dataTransfer.files].forEach(sendFile);
+    });
+
+    initPeer();
+  </script>
+</body>
+</html>
